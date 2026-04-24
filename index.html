@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>客戶管理系統｜文小店客戶管理</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;700&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#F7F5F0;--surface:#FFFFFF;--border:#E0D9CE;--border-mid:#C8BFB0;
+  --text:#1A1612;--text-muted:#6B6258;--text-light:#9B8F82;
+  --accent:#2C4A3E;--accent-light:#E8F0EC;
+  --gold:#8B6914;--gold-light:#F5EDD6;
+  --green:#2D6A4F;--green-light:#E8F5EE;
+  --yellow:#8B6914;--yellow-light:#FEF3D0;
+  --red:#8B2020;--red-light:#FDEAEA;
+  --blue:#1A3A6B;--blue-light:#E6EEF8;
+  --gray:#4A4540;--gray-light:#F0EDE6;
+  --radius:10px;--radius-sm:6px;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.04);
+  --shadow-md:0 4px 24px rgba(0,0,0,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:16px;line-height:1.7}
+
+.shell{display:flex;min-height:100vh}
+.sidebar{width:220px;background:var(--accent);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:50}
+.logo{padding:28px 20px 20px;border-bottom:1px solid rgba(255,255,255,.12)}
+.logo-title{font-family:'Noto Serif TC',serif;font-size:17px;font-weight:700;color:#fff;letter-spacing:.04em;line-height:1.4}
+.logo-sub{font-size:10px;color:rgba(255,255,255,.5);margin-top:3px;letter-spacing:.08em}
+.nav{flex:1;padding:16px 0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:13px 20px;color:rgba(255,255,255,.65);cursor:pointer;transition:all .18s;font-size:13px;border-left:3px solid transparent}
+.nav-item:hover{color:#fff;background:rgba(255,255,255,.07)}
+.nav-item.active{color:#fff;background:rgba(255,255,255,.12);border-left-color:#A8D5B5}
+.nav-icon{font-size:16px;width:20px;text-align:center}
+.sidebar-bottom{padding:16px 20px;border-top:1px solid rgba(255,255,255,.1)}
+.sidebar-date{font-size:11px;color:rgba(255,255,255,.4);margin-bottom:8px}
+.sync-status{font-size:11px;padding:4px 10px;border-radius:20px;display:inline-block}
+.sync-ok{background:rgba(168,213,181,.2);color:#A8D5B5}
+.sync-err{background:rgba(255,150,150,.2);color:#FFB0B0}
+.sync-ing{background:rgba(255,255,255,.1);color:rgba(255,255,255,.5)}
+
+.main{margin-left:220px;flex:1}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:40}
+.topbar-title{font-family:'Noto Serif TC',serif;font-size:20px;font-weight:500}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.content{padding:28px 32px}
+
+.stats-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:28px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.stat-num{font-family:'Noto Serif TC',serif;font-size:32px;font-weight:700}
+.stat-label{font-size:13px;color:var(--text-muted)}
+.stat-subs{display:flex;gap:6px;margin-top:6px}
+.stat-sub{font-size:12px;padding:2px 8px;border-radius:20px;font-weight:500}
+.sub-buy{background:var(--blue-light);color:var(--blue)}
+.sub-sell{background:var(--gold-light);color:var(--gold)}
+
+.filter-bar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px;box-shadow:var(--shadow)}
+.filter-bar select,.filter-bar input[type=text]{font-family:'Noto Sans TC',sans-serif;font-size:14px;padding:6px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);outline:none;transition:border .15s}
+.filter-bar input[type=text]{flex:1;min-width:160px}
+.legend{display:flex;gap:16px;align-items:center;margin-left:auto}
+.leg{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--text-muted)}
+.leg-dot{width:8px;height:8px;border-radius:50%}
+
+.client-list{display:flex;flex-direction:column;gap:10px}
+.client-card{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--border-mid);border-radius:var(--radius);padding:14px 18px;box-shadow:var(--shadow);transition:box-shadow .18s,transform .18s}
+.client-card:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.client-card.green{border-left-color:var(--green)}
+.client-card.yellow{border-left-color:var(--yellow)}
+.client-card.red{border-left-color:var(--red)}
+.client-card.archived{border-left-color:#C0B9AE;opacity:.75}
+.card-name{font-family:'Noto Serif TC',serif;font-size:17px;font-weight:500}
+.card-phone{font-size:14px;color:var(--text-muted);margin-top:2px}
+.card-badges{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 6px}
+.badge{display:inline-block;font-size:13px;padding:2px 9px;border-radius:20px}
+.badge.buy{background:var(--blue-light);color:var(--blue)}
+.badge.sell{background:var(--gold-light);color:var(--gold)}
+.badge.agent{background:var(--accent-light);color:var(--accent)}
+.badge.community{background:var(--gray-light);color:var(--gray)}
+.badge.days-green{background:var(--green-light);color:var(--green)}
+.badge.days-yellow{background:var(--yellow-light);color:var(--yellow)}
+.badge.days-red{background:var(--red-light);color:var(--red)}
+.badge.closed{background:var(--gray-light);color:var(--gray)}
+.card-info{font-size:14px;color:var(--text-muted);line-height:1.9}
+.card-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.action-btn{font-family:'Noto Sans TC',sans-serif;font-size:13px;padding:6px 14px;border-radius:var(--radius-sm);border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;transition:all .15s}
+.action-btn:hover{background:var(--bg);border-color:var(--border-mid);color:var(--text)}
+.action-btn.archive-btn{border-color:#A8D5B5;color:var(--green)}
+.action-btn.archive-btn:hover{background:var(--green-light)}
+.action-btn.del-btn{border-color:#E8AAAA;color:var(--red)}
+.action-btn.del-btn:hover{background:var(--red-light)}
+.action-btn.history-btn{border-color:#B5D4F4;color:var(--blue)}
+.action-btn.history-btn:hover{background:var(--blue-light)}
+.link-btn{font-size:11px;padding:4px 12px;border-radius:var(--radius-sm);border:1px solid var(--blue-light);background:var(--blue-light);color:var(--blue);text-decoration:none;display:inline-block;transition:all .15s}
+.empty{text-align:center;padding:48px 0;color:var(--text-light);font-size:14px}
+.empty-icon{font-size:36px;margin-bottom:12px}
+
+.btn{font-family:'Noto Sans TC',sans-serif;padding:8px 20px;border-radius:var(--radius-sm);border:1px solid var(--border);background:transparent;font-size:13px;cursor:pointer;color:var(--text);transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--bg)}
+.btn.primary{background:var(--accent);color:#fff;border-color:transparent}
+.btn.primary:hover{background:#1E3328}
+.btn.ghost{color:var(--text-muted)}
+
+.form-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px 28px;box-shadow:var(--shadow);margin-bottom:20px}
+.form-section-label{font-size:12px;font-weight:500;letter-spacing:.1em;color:var(--text-light);text-transform:uppercase;margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full{grid-column:1/-1}
+.form-group label{font-size:13px;color:var(--text-muted);font-weight:500}
+.form-group input,.form-group select,.form-group textarea{font-family:'Noto Sans TC',sans-serif;font-size:15px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);outline:none;transition:border .15s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--accent);background:#fff}
+.form-group textarea{resize:vertical;min-height:80px}
+.form-actions{display:flex;gap:10px}
+
+.api-setup{background:#FFFBF0;border:1px solid #E8D9A0;border-radius:var(--radius);padding:20px 24px;margin-bottom:20px}
+.api-setup h3{font-size:14px;font-weight:500;color:var(--gold);margin-bottom:8px}
+.api-setup p{font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.7}
+.api-input-row{display:flex;gap:8px}
+.api-input-row input{flex:1;font-family:'Noto Sans TC',sans-serif;font-size:12px;padding:7px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:#fff;color:var(--text);outline:none}
+
+/* 聯絡歷史時間軸 */
+.history-timeline{margin-top:12px;padding-top:12px;border-top:1px dashed var(--border)}
+.history-toggle{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--blue);cursor:pointer;user-select:none;margin-top:8px}
+.history-toggle:hover{color:var(--accent)}
+.history-list{display:none;margin-top:10px;flex-direction:column;gap:8px}
+.history-list.open{display:flex}
+.history-item{display:flex;gap:12px;position:relative;padding-left:16px}
+.history-item::before{content:'';position:absolute;left:4px;top:6px;width:6px;height:6px;border-radius:50%;background:var(--border-mid)}
+.history-item::after{content:'';position:absolute;left:6px;top:14px;bottom:-8px;width:1px;background:var(--border)}
+.history-item:last-child::after{display:none}
+.history-date{font-size:13px;color:var(--text-light);white-space:nowrap;min-width:70px;padding-top:2px}
+.history-body{flex:1}
+.history-note{font-size:14px;color:var(--text);line-height:1.6}
+.history-community{font-size:13px;color:var(--text-muted);margin-top:2px}
+.history-empty{font-size:12px;color:var(--text-light);padding:8px 0 0 16px;font-style:italic}
+
+/* Overlay & Modal */
+.overlay{position:fixed;inset:0;background:rgba(20,15,10,.5);z-index:200;display:none;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:14px;padding:28px;width:92%;max-width:520px;box-shadow:0 24px 64px rgba(0,0,0,.22);max-height:90vh;overflow-y:auto}
+.modal-title{font-family:'Noto Serif TC',serif;font-size:18px;font-weight:500;margin-bottom:6px}
+.modal-subtitle{font-size:14px;color:var(--text-muted);margin-bottom:20px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.modal-section{font-size:12px;font-weight:500;letter-spacing:.1em;color:var(--text-light);text-transform:uppercase;margin:16px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+
+/* 歷史彈窗 */
+.history-modal{max-width:480px}
+.history-modal .history-item{padding-left:20px}
+.history-modal .history-item::before{left:5px;top:5px;width:8px;height:8px;background:var(--accent-light);border:2px solid var(--accent)}
+.history-modal .history-item::after{left:8px}
+.history-modal .history-date{min-width:80px;font-size:12px;color:var(--text-muted)}
+.history-modal .history-note{font-size:13px}
+
+.loading-bar{display:none;position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),#A8D5B5);z-index:999;animation:loadbar 1s ease-in-out infinite}
+.loading-bar.show{display:block}
+@keyframes loadbar{0%{opacity:1}50%{opacity:.4}100%{opacity:1}}
+.page{display:none}.page.active{display:block}
+
+/* 客戶詳細頁 */
+.client-card{cursor:pointer}
+.detail-header{display:flex;align-items:center;gap:14px;margin-bottom:24px}
+.detail-back{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-muted);cursor:pointer;padding:6px 12px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);transition:all .15s}
+.detail-back:hover{background:var(--bg);color:var(--text)}
+.detail-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:16px}
+.detail-top{border-left:5px solid var(--border-mid);padding:20px 24px}
+.detail-top.green{border-left-color:var(--green)}
+.detail-top.yellow{border-left-color:var(--yellow)}
+.detail-top.red{border-left-color:var(--red)}
+.detail-top.archived{border-left-color:#C0B9AE}
+.detail-name{font-family:'Noto Serif TC',serif;font-size:22px;font-weight:700;color:var(--text)}
+.detail-phone{font-size:15px;color:var(--text-muted);margin-top:4px}
+.detail-badges{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.detail-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.detail-info-item{background:var(--bg);border-radius:var(--radius-sm);padding:10px 14px}
+.detail-info-label{font-size:11px;color:var(--text-light);margin-bottom:3px;letter-spacing:.04em}
+.detail-info-value{font-size:14px;color:var(--text);font-weight:500}
+.detail-actions{display:flex;gap:8px;padding:14px 24px;background:var(--bg);border-top:1px solid var(--border);flex-wrap:wrap}
+.detail-section-title{font-size:12px;font-weight:500;letter-spacing:.1em;color:var(--text-light);text-transform:uppercase;padding:16px 24px 10px;border-bottom:1px solid var(--border)}
+.detail-history{padding:16px 24px}
+.timeline-item{display:flex;gap:16px;position:relative;padding-bottom:20px;padding-left:4px}
+.timeline-item:last-child{padding-bottom:0}
+.timeline-dot{width:10px;height:10px;border-radius:50%;background:var(--accent-light);border:2px solid var(--accent);flex-shrink:0;margin-top:4px;position:relative;z-index:1}
+.timeline-line{position:absolute;left:8px;top:14px;bottom:0;width:2px;background:var(--border)}
+.timeline-item:last-child .timeline-line{display:none}
+.timeline-date{font-size:12px;color:var(--text-light);white-space:nowrap;min-width:80px;padding-top:2px}
+.timeline-body{flex:1}
+.timeline-note{font-size:14px;color:var(--text);line-height:1.6}
+.timeline-meta{font-size:12px;color:var(--text-light);margin-top:3px}
+.detail-history-loading{text-align:center;padding:24px;color:var(--text-light);font-size:14px}
+
+</style>
+</head>
+<body>
+<div class="loading-bar" id="loading-bar"></div>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-title">文小店客戶管理</div>
+      <div class="logo-sub">客戶管理系統</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" onclick="switchPage('list')"><span class="nav-icon">◈</span> 客戶列表</div>
+      <div class="nav-item" onclick="switchPage('add')"><span class="nav-icon">＋</span> 新增客戶</div>
+      <div class="nav-item" onclick="switchPage('archived')"><span class="nav-icon">✓</span> 成交歸檔</div>
+      
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-date" id="sidebar-date"></div>
+      <div id="sync-badge" class="sync-status sync-ing">未連線</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">客戶列表</div>
+      <div class="topbar-actions">
+        <button class="btn" onclick="loadFromSheets()" style="font-size:12px">↻ 重新整理</button>
+        <button class="btn primary" onclick="switchPage('add')">＋ 新增客戶</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- 統計 -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-num" id="s-total">0</div>
+          <div class="stat-label">總客戶數</div>
+          <div class="stat-subs"><span class="stat-sub sub-buy" id="s-buy">買 0</span><span class="stat-sub sub-sell" id="s-sell">賣 0</span></div>
+        </div>
+        <div class="stat-card" style="border-top:3px solid var(--green)">
+          <div class="stat-num" style="color:var(--green)" id="s-green">0</div>
+          <div class="stat-label" style="color:var(--green)">正常追蹤</div>
+          <div class="stat-subs"><span class="stat-sub sub-buy" id="sg-buy">買 0</span><span class="stat-sub sub-sell" id="sg-sell">賣 0</span></div>
+        </div>
+        <div class="stat-card" style="border-top:3px solid var(--yellow)">
+          <div class="stat-num" style="color:var(--yellow)" id="s-yellow">0</div>
+          <div class="stat-label" style="color:var(--yellow)">需要跟進</div>
+          <div class="stat-subs"><span class="stat-sub sub-buy" id="sy-buy">買 0</span><span class="stat-sub sub-sell" id="sy-sell">賣 0</span></div>
+        </div>
+        <div class="stat-card" style="border-top:3px solid var(--red)">
+          <div class="stat-num" style="color:var(--red)" id="s-red">0</div>
+          <div class="stat-label" style="color:var(--red)">緊急追蹤</div>
+          <div class="stat-subs"><span class="stat-sub sub-buy" id="sr-buy">買 0</span><span class="stat-sub sub-sell" id="sr-sell">賣 0</span></div>
+        </div>
+        <div class="stat-card" style="border-top:3px solid #B5A898">
+          <div class="stat-num" style="color:var(--gray)" id="s-archived">0</div>
+          <div class="stat-label" style="color:var(--gray)">已成交</div>
+          <div class="stat-subs"><span class="stat-sub sub-buy" id="sa-buy">買 0</span><span class="stat-sub sub-sell" id="sa-sell">賣 0</span></div>
+        </div>
+      </div>
+
+      <!-- 客戶詳細頁 -->
+      <div class="page" id="page-detail">
+        <div class="detail-header">
+          <div class="detail-back" onclick="backToList()">← 返回列表</div>
+        </div>
+        <div class="detail-card">
+          <div class="detail-top" id="detail-top">
+            <div class="detail-name" id="detail-name"></div>
+            <div class="detail-phone" id="detail-phone"></div>
+            <div class="detail-badges" id="detail-badges"></div>
+            <div class="detail-info-grid" id="detail-info-grid"></div>
+          </div>
+          <div class="detail-actions" id="detail-actions"></div>
+          <div class="detail-section-title">聯絡歷史紀錄</div>
+          <div class="detail-history" id="detail-history">
+            <div class="detail-history-loading">⏳ 載入中...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 客戶列表 -->
+      <div class="page active" id="page-list">
+        <div class="filter-bar">
+          <select id="filter-agent" onchange="renderList()"><option value="">所有同仁</option></select>
+          <select id="filter-type" onchange="renderList()"><option value="">買賣方</option><option value="買方">買方</option><option value="賣方">賣方</option></select>
+          <select id="filter-color" onchange="renderList()"><option value="">所有狀態</option><option value="green">30日內（綠）</option><option value="yellow">30–60日（黃）</option><option value="red">60日以上（紅）</option></select>
+          <input type="text" id="filter-search" placeholder="搜尋姓名、社區..." oninput="renderList()">
+          <div class="legend">
+            <div class="leg"><div class="leg-dot" style="background:var(--green)"></div>30日內</div>
+            <div class="leg"><div class="leg-dot" style="background:var(--yellow)"></div>30–60日</div>
+            <div class="leg"><div class="leg-dot" style="background:var(--red)"></div>60日以上</div>
+          </div>
+        </div>
+        <div class="client-list" id="client-list"></div>
+      </div>
+
+      <!-- 新增客戶 -->
+      <div class="page" id="page-add">
+        <div class="form-card">
+          <div class="form-section-label">基本資料</div>
+          <div class="form-grid">
+            <div class="form-group"><label>客戶姓名 *</label><input id="f-name" type="text" placeholder="王小明"></div>
+            <div class="form-group"><label>聯絡電話</label><input id="f-phone" type="text" placeholder="0912-345-678"></div>
+            <div class="form-group"><label>買賣方別 *</label><select id="f-type" onchange="toggleTypeFields()"><option value="買方">買方</option><option value="賣方">賣方</option></select></div>
+            <div class="form-group"><label>負責同仁 *</label><input id="f-agent" type="text" placeholder="輸入同仁姓名"></div>
+            <div class="form-group"><label>建檔日期</label><input id="f-created" type="date"></div>
+            <div class="form-group"><label>社區名稱</label><input id="f-community" type="text" placeholder="A7聯合國社區"></div>
+          </div>
+          <div class="form-section-label">條件資料</div>
+          <div class="form-grid">
+            <div class="form-group"><label>房數</label><select id="f-rooms"><option value="">不限</option><option>1房</option><option>2房</option><option>3房</option><option>4房</option><option>5房以上</option></select></div>
+            <div class="form-group"><label id="label-budget">預算</label><input id="f-budget" type="text" placeholder="1200萬"></div>
+            <div class="form-group full" id="field-url" style="display:none"><label>案件網址</label><input id="f-url" type="url" placeholder="https://..."></div>
+          </div>
+          <div class="form-section-label">備註</div>
+          <div class="form-grid">
+            <div class="form-group full"><textarea id="f-note" placeholder="客戶需求、條件、狀況等"></textarea></div>
+          </div>
+          <div class="form-actions">
+            <button class="btn primary" onclick="addClient()">新增客戶</button>
+            <button class="btn ghost" onclick="clearForm()">清除</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 成交歸檔 -->
+      <div class="page" id="page-archived">
+        <div class="filter-bar">
+          <select id="arc-agent" onchange="renderArchived()"><option value="">所有同仁</option></select>
+          <select id="arc-type" onchange="renderArchived()"><option value="">買賣方</option><option value="買方">買方</option><option value="賣方">賣方</option></select>
+          <input type="text" id="arc-search" placeholder="搜尋姓名、社區..." oninput="renderArchived()" style="flex:1">
+        </div>
+        <div class="client-list" id="archived-list"></div>
+      </div>
+
+      <!-- 設定 -->
+      <div class="page" id="page-settings">
+        <div class="api-setup">
+          <h3>🔗 串接 Google Sheets</h3>
+          <p>請先完成 Google Apps Script 部署（使用新版 Code_v2.gs），取得 Web App 網址後貼入下方。</p>
+          <div class="api-input-row">
+            <input type="text" id="api-url-input" placeholder="貼上 Apps Script Web App 網址">
+            <button class="btn primary" onclick="saveApiUrl()">儲存</button>
+            <button class="btn" onclick="testConnection()">測試連線</button>
+          </div>
+          <div id="api-test-result" style="margin-top:10px;font-size:12px;color:var(--text-muted)"></div>
+        </div>
+        <div class="form-card">
+          <div class="form-section-label">注意事項</div>
+          <div style="font-size:13px;color:var(--text-muted);line-height:2">
+            此版本新增「聯絡歷史」功能，需使用新版 <b style="color:var(--text)">Code_v2.gs</b> 重新部署。<br>
+            每次更新聯繫記錄時，系統會自動在 Google Sheets「聯絡歷史」工作表寫入一筆記錄。<br>
+            舊版 Code.gs 仍可使用，但歷史紀錄功能將無法同步至雲端。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 更新記錄 Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">更新聯繫記錄</div>
+    <div class="modal-subtitle" id="modal-subtitle"></div>
+    <input type="hidden" id="modal-id">
+    <div class="modal-section">本次聯繫內容</div>
+    <div class="form-grid" style="grid-template-columns:1fr">
+      <div class="form-group"><label>聯繫日期</label><input type="date" id="modal-date"></div>
+      <div class="form-group"><label>本次聯繫備註</label><textarea id="modal-note" style="min-height:80px" placeholder="填寫本次聯繫的重要內容..."></textarea></div>
+    </div>
+    <div class="modal-section">客戶資料更新</div>
+    <div class="form-grid" style="grid-template-columns:1fr 1fr">
+      <div class="form-group"><label>房數</label><select id="modal-rooms"><option value="">不限</option><option>1房</option><option>2房</option><option>3房</option><option>4房</option><option>5房以上</option></select></div>
+      <div class="form-group"><label id="modal-label-budget">預算 / 售價</label><input type="text" id="modal-budget"></div>
+      <div class="form-group" id="modal-url-group" style="display:none;grid-column:1/-1"><label>案件網址</label><input type="url" id="modal-url" placeholder="https://..."></div>
+      <div class="form-group full"><label>社區</label><input type="text" id="modal-community"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">取消</button>
+      <button class="btn" style="border-color:#A8D5B5;color:var(--green)" onclick="archiveFromModal()">✓ 標記成交</button>
+      <button class="btn primary" onclick="saveUpdate()">儲存更新</button>
+    </div>
+  </div>
+</div>
+
+<!-- 聯絡歷史 Modal -->
+<div class="overlay" id="history-overlay">
+  <div class="modal history-modal">
+    <div class="modal-title" id="history-modal-title">聯絡歷史</div>
+    <div class="modal-subtitle" id="history-modal-subtitle"></div>
+    <div id="history-modal-body" style="margin-top:8px">
+      <div class="empty" style="padding:24px 0"><div class="empty-icon" style="font-size:28px">📋</div>載入中...</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeHistoryModal()">關閉</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let clients = [];
+let API_URL = localStorage.getItem('crm_api_url') || 'https://script.google.com/macros/s/AKfycbz7vs2wxEhQ1hnTON9bC2PUCN8xdm3QSz_NEsMktPA0gLsSMHMJQ4iiNpEeTU8srBJx/exec';
+
+function today() { return new Date().toISOString().split('T')[0]; }
+function daysSince(d) { if (!d) return 999; return Math.floor((new Date() - new Date(d)) / 864e5); }
+function colorClass(n) { return n < 30 ? 'green' : n < 60 ? 'yellow' : 'red'; }
+function badgeClass(n) { return n < 30 ? 'days-green' : n < 60 ? 'days-yellow' : 'days-red'; }
+function daysLabel(n) { if (n === 0) return '今天聯繫'; if (n === 999) return '未記錄'; return `${n} 天未聯繫`; }
+function loading(show) { document.getElementById('loading-bar').classList.toggle('show', show); }
+function setSyncBadge(state, text) {
+  const el = document.getElementById('sync-badge');
+  el.className = 'sync-status sync-' + state;
+  el.textContent = text;
+}
+
+async function api(action, data = {}) {
+  if (!API_URL) throw new Error('尚未設定 API 網址');
+  loading(true);
+  try {
+    let res;
+    if (action === 'getAll' || action === 'getHistory') {
+      const qs = action === 'getHistory' ? `&clientId=${data.clientId}` : '';
+      res = await fetch(`${API_URL}?action=${action}${qs}`);
+    } else {
+      res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, ...data }) });
+    }
+    const json = await res.json();
+    if (json.error) throw new Error(json.error);
+    return json;
+  } finally { loading(false); }
+}
+
+async function loadFromSheets() {
+  if (!API_URL) { setSyncBadge('err', '未設定 API'); return; }
+  setSyncBadge('ing', '同步中...');
+  try {
+    const result = await api('getAll');
+    clients = result.clients || [];
+    setSyncBadge('ok', '已同步 ✓');
+    renderList(); renderArchived();
+  } catch (e) { setSyncBadge('err', '連線失敗'); alert('讀取失敗：' + e.message); }
+}
+
+const PAGE_TITLES = { list:'客戶列表', add:'新增客戶', archived:'成交歸檔', settings:'設定' };
+function switchPage(p) {
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach((el, i) => el.classList.toggle('active', ['list','add','archived','settings'][i] === p));
+  document.getElementById('page-' + p).classList.add('active');
+  document.getElementById('topbar-title').textContent = PAGE_TITLES[p];
+  if (p === 'list') renderList();
+  if (p === 'archived') renderArchived();
+  if (p === 'settings') document.getElementById('api-url-input').value = API_URL;
+}
+
+function toggleTypeFields() {
+  const isSell = document.getElementById('f-type').value === '賣方';
+  document.getElementById('label-budget').textContent = isSell ? '售價' : '預算';
+  document.getElementById('f-budget').placeholder = isSell ? '開價 1500萬' : '預算 1200萬';
+  document.getElementById('field-url').style.display = isSell ? '' : 'none';
+}
+
+async function addClient() {
+  const name = document.getElementById('f-name').value.trim();
+  const agent = document.getElementById('f-agent').value.trim();
+  const type = document.getElementById('f-type').value;
+  if (!name) { alert('請填寫客戶姓名'); return; }
+  if (!agent) { alert('請填寫負責同仁'); return; }
+  const c = {
+    id: Date.now(), name, phone: document.getElementById('f-phone').value.trim(),
+    type, agent, community: document.getElementById('f-community').value.trim(),
+    budget: document.getElementById('f-budget').value.trim(),
+    rooms: document.getElementById('f-rooms').value,
+    url: type === '賣方' ? document.getElementById('f-url').value.trim() : '',
+    note: document.getElementById('f-note').value.trim(),
+    lastContact: today(),
+    createdAt: document.getElementById('f-created').value || today(),
+    archived: false
+  };
+  try {
+    await api('add', { data: c });
+    // 建立第一筆聯絡歷史（建檔記錄）
+    if (c.note) {
+      await api('addHistory', { clientId: c.id, entry: { date: c.createdAt, note: '【建檔】' + c.note, community: c.community } });
+    }
+    clients.push(c);
+    clearForm(); setSyncBadge('ok', '已同步 ✓'); switchPage('list');
+  } catch (e) { alert('新增失敗：' + e.message); }
+}
+
+function clearForm() {
+  ['f-name','f-phone','f-agent','f-community','f-budget','f-note','f-url'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-rooms').value = '';
+  document.getElementById('f-type').value = '買方';
+  document.getElementById('f-created').value = today();
+  toggleTypeFields();
+}
+
+function getAgents() { return [...new Set(clients.map(c => c.agent).filter(Boolean))].sort(); }
+function refreshFilters() {
+  const opts = '<option value="">所有同仁</option>' + getAgents().map(a => `<option value="${a}">${a}</option>`).join('');
+  ['filter-agent','arc-agent'].forEach(id => document.getElementById(id).innerHTML = opts);
+}
+
+function renderList() {
+  refreshFilters();
+  const fa = document.getElementById('filter-agent').value;
+  const ft = document.getElementById('filter-type').value;
+  const fc = document.getElementById('filter-color').value;
+  const fs = document.getElementById('filter-search').value.toLowerCase();
+  let list = clients.filter(c => !c.archived);
+  if (fa) list = list.filter(c => c.agent === fa);
+  if (ft) list = list.filter(c => c.type === ft);
+  if (fs) list = list.filter(c => c.name.toLowerCase().includes(fs) || (c.community||'').toLowerCase().includes(fs));
+  if (fc) list = list.filter(c => colorClass(daysSince(c.lastContact)) === fc);
+  list.sort((a, b) => daysSince(a.lastContact) - daysSince(b.lastContact));
+  document.getElementById('client-list').innerHTML = list.length ? list.map(c => cardHTML(c)).join('') : '<div class="empty"><div class="empty-icon">📋</div>目前無符合條件的客戶</div>';
+  updateStats();
+}
+
+function renderArchived() {
+  const fa = document.getElementById('arc-agent').value;
+  const ft = document.getElementById('arc-type').value;
+  const fs = document.getElementById('arc-search').value.toLowerCase();
+  let list = clients.filter(c => c.archived);
+  if (fa) list = list.filter(c => c.agent === fa);
+  if (ft) list = list.filter(c => c.type === ft);
+  if (fs) list = list.filter(c => c.name.toLowerCase().includes(fs) || (c.community||'').toLowerCase().includes(fs));
+  document.getElementById('archived-list').innerHTML = list.length ? list.map(c => cardHTML(c, true)).join('') : '<div class="empty"><div class="empty-icon">🏆</div>尚無成交歸檔記錄</div>';
+}
+
+function cardHTML(c, archived = false) {
+  const days = archived ? 0 : daysSince(c.lastContact);
+  const cc = archived ? 'archived' : colorClass(days);
+  const bc = archived ? 'closed' : badgeClass(days);
+  const isSell = c.type === '賣方';
+  const lines = [];
+  if (c.budget) lines.push(`${isSell ? '售價' : '預算'}：${c.budget}`);
+  if (c.rooms) lines.push(`房數：${c.rooms}`);
+  if (c.note) lines.push(`備註：${c.note}`);
+  if (!archived && c.lastContact) lines.push(`最後聯繫：${c.lastContact}`);
+  if (c.createdAt) lines.push(`建檔：${c.createdAt}`);
+  if (archived && c.archivedAt) lines.push(`成交：${c.archivedAt}`);
+  return `<div class="client-card ${cc}" onclick="openDetail('${c.id}')">
+    <div class="card-name">${c.name}</div>
+    ${c.phone ? `<div class="card-phone">${c.phone}</div>` : ''}
+    <div class="card-badges">
+      <span class="badge ${c.type==='買方'?'buy':'sell'}">${c.type}</span>
+      <span class="badge agent">${c.agent}</span>
+      ${c.community ? `<span class="badge community">${c.community}</span>` : ''}
+      ${archived ? `<span class="badge closed">已成交</span>` : `<span class="badge ${bc}">${daysLabel(days)}</span>`}
+    </div>
+    <div class="card-info">${lines.join('　｜　')}</div>
+    <div class="card-actions" onclick="event.stopPropagation()">
+      ${!archived ? `<button class="action-btn" onclick="openModal('${c.id}')">✏ 更新記錄</button>` : ''}
+      ${!archived ? `<button class="action-btn archive-btn" onclick="quickArchive('${c.id}')">✓ 成交歸檔</button>` : ''}
+      ${archived ? `<button class="action-btn" onclick="unarchive('${c.id}')">↩ 取消歸檔</button>` : ''}
+      ${!archived ? `<button class="action-btn del-btn" onclick="deleteClient('${c.id}')">✕ 刪除</button>` : ''}
+      ${c.url ? `<a class="link-btn" href="${c.url}" target="_blank">🔗 案件連結</a>` : ''}
+    </div>
+  </div>`;
+}
+
+function updateStats() {
+  const active = clients.filter(c => !c.archived);
+  const arch = clients.filter(c => c.archived);
+  const buy = arr => arr.filter(c => c.type === '買方').length;
+  const sell = arr => arr.filter(c => c.type === '賣方').length;
+  const byColor = (arr, col) => arr.filter(c => colorClass(daysSince(c.lastContact)) === col);
+  document.getElementById('s-total').textContent = active.length;
+  document.getElementById('s-buy').textContent = `買 ${buy(active)}`;
+  document.getElementById('s-sell').textContent = `賣 ${sell(active)}`;
+  const g = byColor(active,'green');
+  document.getElementById('s-green').textContent = g.length;
+  document.getElementById('sg-buy').textContent = `買 ${buy(g)}`;
+  document.getElementById('sg-sell').textContent = `賣 ${sell(g)}`;
+  const y = byColor(active,'yellow');
+  document.getElementById('s-yellow').textContent = y.length;
+  document.getElementById('sy-buy').textContent = `買 ${buy(y)}`;
+  document.getElementById('sy-sell').textContent = `賣 ${sell(y)}`;
+  const r = byColor(active,'red');
+  document.getElementById('s-red').textContent = r.length;
+  document.getElementById('sr-buy').textContent = `買 ${buy(r)}`;
+  document.getElementById('sr-sell').textContent = `賣 ${sell(r)}`;
+  document.getElementById('s-archived').textContent = arch.length;
+  document.getElementById('sa-buy').textContent = `買 ${buy(arch)}`;
+  document.getElementById('sa-sell').textContent = `賣 ${sell(arch)}`;
+}
+
+// ── 更新 Modal ──
+function openModal(id) {
+  const c = clients.find(x => String(x.id) === String(id)); if (!c) return;
+  const isSell = c.type === '賣方';
+  document.getElementById('modal-id').value = id;
+  document.getElementById('modal-title').textContent = `更新聯繫記錄`;
+  document.getElementById('modal-subtitle').textContent = `${c.name}　${c.type}　負責：${c.agent}`;
+  document.getElementById('modal-date').value = today();
+  document.getElementById('modal-note').value = '';
+  document.getElementById('modal-community').value = c.community || '';
+  document.getElementById('modal-budget').value = c.budget || '';
+  document.getElementById('modal-label-budget').textContent = isSell ? '售價' : '預算';
+  document.getElementById('modal-rooms').value = c.rooms || '';
+  document.getElementById('modal-url-group').style.display = isSell ? '' : 'none';
+  document.getElementById('modal-url').value = c.url || '';
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+
+async function saveUpdate() {
+  const id = document.getElementById("modal-id").value;
+  const c = clients.find(x => String(x.id) === String(id)); if (!c) return;
+  const newDate = document.getElementById('modal-date').value;
+  const newNote = document.getElementById('modal-note').value.trim();
+  // 先寫入歷史
+  if (newNote || newDate) {
+    try {
+      await api('addHistory', { clientId: id, entry: {
+        date: newDate,
+        note: newNote || '（無備註）',
+        community: document.getElementById('modal-community').value
+      }});
+    } catch(e) { console.warn('歷史寫入失敗', e); }
+  }
+  // 更新客戶資料
+  c.lastContact = newDate;
+  c.note = newNote || c.note;
+  c.community = document.getElementById('modal-community').value;
+  c.budget = document.getElementById('modal-budget').value;
+  c.rooms = document.getElementById('modal-rooms').value;
+  if (c.type === '賣方') c.url = document.getElementById('modal-url').value;
+  try {
+    await api('update', { data: c });
+    setSyncBadge('ok', '已同步 ✓');
+    closeModal(); renderList();
+  } catch (e) { alert('更新失敗：' + e.message); }
+}
+
+async function archiveFromModal() {
+  const id = document.getElementById("modal-id").value;
+  const c = clients.find(x => String(x.id) === String(id)); if (!c) return;
+  if (!confirm(`確定將「${c.name}」標記為成交並歸檔？`)) return;
+  const newNote = document.getElementById('modal-note').value.trim();
+  if (newNote) {
+    try {
+      await api('addHistory', { clientId: id, entry: {
+        date: today(), note: '【成交】' + newNote, community: document.getElementById('modal-community').value
+      }});
+    } catch(e) {}
+  }
+  c.archived = true; c.archivedAt = today();
+  c.lastContact = today();
+  try {
+    await api('update', { data: c });
+    setSyncBadge('ok', '已同步 ✓'); closeModal(); renderList();
+  } catch (e) { alert('歸檔失敗：' + e.message); }
+}
+
+async function quickArchive(id) {
+  const c = clients.find(x => String(x.id) === String(id)); if (!c) return;
+  if (!confirm(`確定將「${c.name}」標記為成交並歸檔？`)) return;
+  c.archived = true; c.archivedAt = today(); c.lastContact = today();
+  try {
+    await api('update', { data: c });
+    await api('addHistory', { clientId: id, entry: { date: today(), note: '【成交歸檔】', community: c.community || '' }});
+    setSyncBadge('ok', '已同步 ✓'); renderList();
+  } catch (e) { alert('歸檔失敗：' + e.message); }
+}
+
+async function unarchive(id) {
+  const c = clients.find(x => String(x.id) === String(id)); if (!c) return;
+  if (!confirm('確定取消歸檔，將客戶移回追蹤列表？')) return;
+  c.archived = false; delete c.archivedAt; c.lastContact = today();
+  try {
+    await api('update', { data: c });
+    setSyncBadge('ok', '已同步 ✓'); renderArchived(); updateStats();
+  } catch (e) { alert('操作失敗：' + e.message); }
+}
+
+async function deleteClient(id) {
+  const c = clients.find(x => String(x.id) === String(id)); if (!c) return;
+  if (!confirm(`確定刪除「${c.name}」？此操作無法復原。`)) return;
+  try {
+    await api('delete', { id });
+    clients = clients.filter(x => String(x.id) !== String(id));
+    setSyncBadge('ok', '已同步 ✓'); renderList();
+  } catch (e) { alert('刪除失敗：' + e.message); }
+}
+
+// ── 聯絡歷史 Modal ──
+async function openHistoryModal(clientId, clientName) {
+  document.getElementById('history-modal-title').textContent = '聯絡歷史';
+  document.getElementById('history-modal-subtitle').textContent = clientName;
+  document.getElementById('history-modal-body').innerHTML = '<div class="empty" style="padding:24px 0"><div class="empty-icon" style="font-size:24px">⏳</div>載入中...</div>';
+  document.getElementById('history-overlay').classList.add('open');
+  try {
+    const result = await api('getHistory', { clientId });
+    const history = result.history || [];
+    if (!history.length) {
+      document.getElementById('history-modal-body').innerHTML = '<div class="empty" style="padding:24px 0"><div class="empty-icon" style="font-size:24px">📋</div>尚無聯絡記錄</div>';
+      return;
+    }
+    document.getElementById('history-modal-body').innerHTML = `
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px">共 ${history.length} 筆聯絡記錄</div>
+      <div class="history-list open">
+        ${history.map(h => `
+          <div class="history-item">
+            <div class="history-date">${h.date}</div>
+            <div class="history-body">
+              <div class="history-note">${h.note || '（無備註）'}</div>
+              ${h.community ? `<div class="history-community">社區：${h.community}</div>` : ''}
+              ${h.recordedAt ? `<div class="history-community" style="color:var(--text-light)">記錄於 ${h.recordedAt}</div>` : ''}
+            </div>
+          </div>
+        `).join('')}
+      </div>`;
+  } catch (e) {
+    document.getElementById('history-modal-body').innerHTML = `<div style="color:var(--red);font-size:13px;padding:12px 0">載入失敗：${e.message}</div>`;
+  }
+}
+
+function closeHistoryModal() { document.getElementById('history-overlay').classList.remove('open'); }
+
+// ── API 設定 ──
+function saveApiUrl() {
+  const v = document.getElementById('api-url-input').value.trim();
+  if (!v) { alert('請填入 API 網址'); return; }
+  API_URL = v; localStorage.setItem('crm_api_url', v);
+  alert('已儲存！請點「測試連線」確認是否成功。');
+}
+
+async function testConnection() {
+  const v = document.getElementById('api-url-input').value.trim();
+  if (!v) { alert('請先填入 API 網址'); return; }
+  API_URL = v;
+  document.getElementById('api-test-result').textContent = '測試中...';
+  try {
+    const result = await api('getAll');
+    document.getElementById('api-test-result').textContent = `✅ 連線成功！共 ${(result.clients||[]).length} 筆資料。`;
+    document.getElementById('api-test-result').style.color = 'var(--green)';
+    clients = result.clients || [];
+    setSyncBadge('ok', '已連線 ✓'); renderList();
+  } catch (e) {
+    document.getElementById('api-test-result').textContent = '❌ 連線失敗：' + e.message;
+    document.getElementById('api-test-result').style.color = 'var(--red)';
+    setSyncBadge('err', '連線失敗');
+  }
+}
+
+
+// ── 客戶詳細頁 ──
+let _prevPage = 'list';
+function backToList() {
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach((el,i)=>el.classList.toggle('active',['list','add','archived','settings'][i]===_prevPage));
+  document.getElementById('page-'+_prevPage).classList.add('active');
+  document.getElementById('topbar-title').textContent = PAGE_TITLES[_prevPage];
+}
+
+async function openDetail(clientId) {
+  _prevPage = document.querySelector('.nav-item.active') ? (['list','add','archived','settings'][Array.from(document.querySelectorAll('.nav-item')).findIndex(el=>el.classList.contains('active'))]) : 'list';
+  const c = clients.find(x => String(x.id) === String(clientId));
+  if (!c) return;
+  const days = c.archived ? 0 : daysSince(c.lastContact);
+  const cc = c.archived ? 'archived' : colorClass(days);
+  const isSell = c.type === '賣方';
+
+  // Top section
+  document.getElementById('detail-top').className = 'detail-top ' + cc;
+  document.getElementById('detail-name').textContent = c.name;
+  document.getElementById('detail-phone').textContent = c.phone || '';
+  document.getElementById('detail-badges').innerHTML = `
+    <span class="badge ${c.type==='買方'?'buy':'sell'}">${c.type}</span>
+    <span class="badge agent">${c.agent}</span>
+    ${c.community ? `<span class="badge community">${c.community}</span>` : ''}
+    ${c.archived ? `<span class="badge closed">已成交</span>` : `<span class="badge ${badgeClass(days)}">${daysLabel(days)}</span>`}
+  `;
+
+  const infoItems = [
+    c.budget ? { label: isSell?'售價':'預算', value: c.budget } : null,
+    c.rooms  ? { label: '需求房數', value: c.rooms } : null,
+    c.community ? { label: '社區', value: c.community } : null,
+    c.lastContact ? { label: '最後聯繫', value: c.lastContact } : null,
+    c.createdAt ? { label: '建檔日期', value: c.createdAt } : null,
+    c.archivedAt ? { label: '成交日期', value: c.archivedAt } : null,
+    c.note ? { label: '備註', value: c.note } : null,
+  ].filter(Boolean);
+
+  document.getElementById('detail-info-grid').innerHTML = infoItems.map(item => `
+    <div class="detail-info-item">
+      <div class="detail-info-label">${item.label}</div>
+      <div class="detail-info-value">${item.value}</div>
+    </div>
+  `).join('');
+
+  // Actions
+  document.getElementById('detail-actions').innerHTML = `
+    ${!c.archived ? `<button class="btn primary" onclick="openModal('${c.id}')">✏ 更新記錄</button>` : ''}
+    ${!c.archived ? `<button class="btn" style="border-color:#A8D5B5;color:var(--green)" onclick="quickArchive('${c.id}')">✓ 成交歸檔</button>` : ''}
+    ${c.archived ? `<button class="btn" onclick="unarchive('${c.id}')">↩ 取消歸檔</button>` : ''}
+    ${!c.archived ? `<button class="btn" style="border-color:#E8AAAA;color:var(--red)" onclick="deleteClient('${c.id}')">✕ 刪除</button>` : ''}
+    ${c.url ? `<a class="link-btn" href="${c.url}" target="_blank" style="padding:8px 16px;font-size:13px">🔗 案件連結</a>` : ''}
+  `;
+
+  // Switch to detail page
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('page-detail').classList.add('active');
+  document.getElementById('topbar-title').textContent = c.name + ' 詳細資料';
+
+  // Load history
+  document.getElementById('detail-history').innerHTML = '<div class="detail-history-loading">⏳ 載入歷史記錄中...</div>';
+  try {
+    const result = await api('getHistory', { clientId });
+    const history = result.history || [];
+    if (!history.length) {
+      document.getElementById('detail-history').innerHTML = '<div class="detail-history-loading" style="color:var(--text-light)">📋 尚無聯絡記錄<br><span style="font-size:12px">點「更新記錄」開始記錄每次聯繫內容</span></div>';
+      return;
+    }
+    document.getElementById('detail-history').innerHTML = `
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:16px">共 ${history.length} 筆聯絡記錄</div>
+      ${history.map((h,i) => `
+        <div class="timeline-item">
+          <div style="position:relative;display:flex;flex-direction:column;align-items:center;margin-right:4px">
+            <div class="timeline-dot"></div>
+            ${i < history.length-1 ? `<div class="timeline-line"></div>` : ''}
+          </div>
+          <div style="flex:1;padding-bottom:${i < history.length-1 ? '20' : '0'}px">
+            <div class="timeline-date">${h.date}</div>
+            <div class="timeline-note">${h.note || '（無備註）'}</div>
+            ${h.community ? `<div class="timeline-meta">社區：${h.community}</div>` : ''}
+            ${h.recordedAt ? `<div class="timeline-meta">記錄於 ${h.recordedAt}</div>` : ''}
+          </div>
+        </div>
+      `).join('')}
+    `;
+  } catch(e) {
+    document.getElementById('detail-history').innerHTML = `<div style="color:var(--red);font-size:13px">載入失敗：${e.message}</div>`;
+  }
+}
+
+// ── 初始化 ──
+document.getElementById('overlay').addEventListener('click', e => { if (e.target === document.getElementById('overlay')) closeModal(); });
+document.getElementById('history-overlay').addEventListener('click', e => { if (e.target === document.getElementById('history-overlay')) closeHistoryModal(); });
+document.getElementById('sidebar-date').textContent = new Date().toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
+document.getElementById('f-created').value = today();
+toggleTypeFields();
+if (API_URL) { loadFromSheets(); } else { setSyncBadge('err', '請先設定 API'); renderList(); }
+</script>
+</body>
+</html>
